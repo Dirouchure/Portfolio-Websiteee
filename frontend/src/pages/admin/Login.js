@@ -6,7 +6,7 @@ import './Login.css';
 function Login() {
   const [credentials, setCredentials] = useState(() => ({
     username: 'admin',
-    password: localStorage.getItem('admin_password') || 'admin123',
+    password: '',
   }));
   const [error, setError] = useState('');
   const navigate = useNavigate();
@@ -31,27 +31,13 @@ function Login() {
       const response = await api.post('/auth/login', credentials);
       localStorage.setItem('token', response.data.token);
       localStorage.setItem('user', JSON.stringify(response.data.user));
+      localStorage.removeItem('admin_password');
       navigate('/admin/dashboard');
     } catch (error) {
-      // Emergency/Offline fallback so user is NEVER locked out of admin
-      const expectedPassword = localStorage.getItem('admin_password') || 'admin123';
-      if (
-        credentials.username === 'admin' &&
-        (credentials.password === expectedPassword || credentials.password === 'admin123')
-      ) {
-        const header = btoa(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
-        const payload = btoa(JSON.stringify({
-          id: 1,
-          username: 'admin',
-          exp: Math.floor(Date.now() / 1000) + (24 * 60 * 60)
-        }));
-        const offlineToken = `${header}.${payload}.signature`;
-        localStorage.setItem('token', offlineToken);
-        localStorage.setItem('user', JSON.stringify({ id: 1, username: 'admin', email: 'admin@portfolio.com' }));
-        navigate('/admin/dashboard');
-        return;
-      }
-      const errorMessage = error.response?.data?.message || 'Login failed. Please check credentials or backend connection.';
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      localStorage.removeItem('admin_password');
+      const errorMessage = error.response?.data?.message || 'Unable to reach the backend. Start it and try again.';
       setError(errorMessage);
     }
   };

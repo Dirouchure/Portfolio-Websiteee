@@ -128,7 +128,7 @@ CREATE TABLE IF NOT EXISTS contact_messages (
 
 -- Admin account: username=admin, password=admin123
 INSERT INTO admin (username, email, password) 
-VALUES ('admin', 'admin@portfolio.com', '$2a$10$vHeN4Co2KIpngdPhpcOUD.AcXbvqLnXBaxDXgXSGn5KaQxJZ49abi');
+VALUES ('admin', 'admin@portfolio.com', '$2a$10$7U.I2kDXTpb8AOFgB0aO3.9ic5nO2ZRTNSnR2qd8FIyZUkgmjngUa');
 
 INSERT INTO profile (full_name, title, bio, objective, email, phone) 
 VALUES (

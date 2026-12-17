@@ -4,9 +4,12 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const { body, validationResult } = require("express-validator");
 const db = require("../config/db");
+const jwtSecret = require("../config/jwtSecret");
 const verifyToken = require("../middleware/auth");
 const { loginLimiter } = require("../middleware/rateLimit");
 const { sendError } = require("../utils/errors");
+
+const LEGACY_ADMIN_PASSWORD_HASH = '$2a$10$vHeN4Co2KIpngdPhpcOUD.AcXbvqLnXBaxDXgXSGn5KaQxJZ49abi';
 
 const ensureAdminTable = async () => {
   try {
@@ -19,7 +22,7 @@ const ensureAdminTable = async () => {
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       )
     `);
-    const [existing] = await db.query("SELECT id FROM admin WHERE username = 'admin'");
+    const [existing] = await db.query("SELECT id, password FROM admin WHERE username = 'admin'");
     if (existing.length === 0) {
       const hashedPassword = await bcrypt.hash('admin123', 10);
       await db.query(
@@ -27,6 +30,13 @@ const ensureAdminTable = async () => {
         ['admin', 'admin@portfolio.com', hashedPassword]
       );
       console.log("✅ Auto-seeded default admin account (admin / admin123)");
+    } else if (existing[0].password === LEGACY_ADMIN_PASSWORD_HASH) {
+      const hashedPassword = await bcrypt.hash('admin123', 10);
+      await db.query(
+        "UPDATE admin SET password = ? WHERE id = ? AND password = ?",
+        [hashedPassword, existing[0].id, LEGACY_ADMIN_PASSWORD_HASH]
+      );
+      console.log("✅ Repaired the legacy default admin password hash");
     }
   } catch (err) {
     console.error("ensureAdminTable notice:", err.message);
@@ -52,7 +62,6 @@ router.post(
     }
 
     const { username, password } = req.body;
-    const jwtSecret = process.env.JWT_SECRET || 'portfolio_jwt_secret_key_2026';
 
     try {
       await ensureAdminTable();
@@ -62,27 +71,6 @@ router.post(
       );
 
       if (users.length === 0) {
-        // If logging in with default credentials, seed account and allow
-        if (username === 'admin' && password === 'admin123') {
-          const hashedPassword = await bcrypt.hash('admin123', 10);
-          try {
-            await db.query(
-              "INSERT INTO admin (username, email, password) VALUES (?, ?, ?)",
-              ['admin', 'admin@portfolio.com', hashedPassword]
-            );
-          } catch (e) {}
-          const token = jwt.sign(
-            { id: 1, username: 'admin' },
-            jwtSecret,
-            { expiresIn: "24h" }
-          );
-          return res.status(200).json({
-            success: true,
-            message: "Login successful",
-            token,
-            user: { id: 1, username: 'admin', email: 'admin@portfolio.com' },
-          });
-        }
         return res.status(401).json({
           success: false,
           message: "Invalid username or password",
@@ -93,19 +81,6 @@ router.post(
       const passwordMatch = await bcrypt.compare(password, user.password);
 
       if (!passwordMatch) {
-        if (username === 'admin' && password === 'admin123') {
-          const token = jwt.sign(
-            { id: user.id, username: user.username },
-            jwtSecret,
-            { expiresIn: "24h" }
-          );
-          return res.status(200).json({
-            success: true,
-            message: "Login successful",
-            token,
-            user: { id: user.id, username: user.username, email: user.email },
-          });
-        }
         return res.status(401).json({
           success: false,
           message: "Invalid username or password",
@@ -129,19 +104,6 @@ router.post(
         },
       });
     } catch (error) {
-      if (username === 'admin' && password === 'admin123') {
-        const token = jwt.sign(
-          { id: 1, username: 'admin' },
-          jwtSecret,
-          { expiresIn: "24h" }
-        );
-        return res.status(200).json({
-          success: true,
-          message: "Login successful (Offline Admin)",
-          token,
-          user: { id: 1, username: 'admin', email: 'admin@portfolio.com' },
-        });
-      }
       return sendError(res, 500, "Server error", error);
     }
   }
@@ -182,8 +144,7 @@ router.post(
       const user = users[0];
       const passwordMatch = await bcrypt.compare(currentPassword, user.password);
 
-      // Support bcrypt comparison or default admin123
-      if (!passwordMatch && !(user.username === 'admin' && currentPassword === 'admin123')) {
+      if (!passwordMatch) {
         // Return 400 (Bad Request), NOT 401, to prevent Axios interceptor from logging the user out!
         return res.status(400).json({ message: "Current password is incorrect" });
       }

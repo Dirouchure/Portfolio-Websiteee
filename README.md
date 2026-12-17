@@ -66,8 +66,10 @@ DB_HOST=localhost
 DB_USER=root
 DB_PASSWORD=
 DB_NAME=portfolio_db
-JWT_SECRET=your_jwt_secret_key_change_this_in_production
+JWT_SECRET=
 ```
+
+Generate a secret in Node.js with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` and paste the output as `JWT_SECRET` in `backend/.env`.
 
 For the frontend, copy `frontend/.env.example` to `frontend/.env` so the app talks to the correct API port.
 
@@ -224,7 +226,7 @@ DB_HOST=your_database_host
 DB_USER=your_database_user
 DB_PASSWORD=your_database_password
 DB_NAME=portfolio_db
-JWT_SECRET=your_secret_key_here
+JWT_SECRET=
 CORS_ORIGIN=https://your-frontend-domain.com
 ```
 

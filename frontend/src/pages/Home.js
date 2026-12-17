@@ -425,19 +425,14 @@ function Home() {
               <Link to="/contact" className="btn btn-secondary">
                 Get In Touch
               </Link>
-              {profile.resume_file ? (
-                <a 
-                  href={getUploadUrl(profile.resume_file)} 
-                  className="btn btn-outline"
-                  download
-                >
-                  <FaFileDownload /> Download CV
-                </a>
-              ) : (
-                <Link to="/contact" className="btn btn-outline">
-                  <FaFileDownload /> Request CV
-                </Link>
-              )}
+              <a
+                href={`${process.env.PUBLIC_URL}/cv.pdf`}
+                className="btn btn-outline"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <FaFileDownload /> View CV
+              </a>
             </div>
           </div>
 

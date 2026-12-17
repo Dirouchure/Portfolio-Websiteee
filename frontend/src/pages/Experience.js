@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { FaBriefcase, FaCalendar, FaMapMarkerAlt, FaFileDownload, FaLaptopCode, FaRocket } from 'react-icons/fa';
-import api, { getUploadUrl } from '../config/api';
+import api from '../config/api';
 import PageMeta from '../components/PageMeta';
 import { defaultExperience, defaultProfile } from '../data/defaultData';
 import './Experience.css';
@@ -138,19 +138,14 @@ function Experience() {
             </div>
           </div>
           <div className="resume-card-actions">
-            {profile.resume_file ? (
-              <a 
-                href={getUploadUrl(profile.resume_file)} 
-                className="btn btn-primary"
-                download
-              >
-                <FaFileDownload /> Download Full CV
-              </a>
-            ) : (
-              <Link to="/contact" className="btn btn-primary">
-                <FaFileDownload /> Request Resume
-              </Link>
-            )}
+            <a
+              href={`${process.env.PUBLIC_URL}/cv.pdf`}
+              className="btn btn-primary"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <FaFileDownload /> View CV
+            </a>
             <Link to="/contact" className="btn btn-secondary">
               Contact Me &rarr;
             </Link>
