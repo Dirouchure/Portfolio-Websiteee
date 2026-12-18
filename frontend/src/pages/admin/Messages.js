@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import api from '../../config/api';
+import api, { usesNetlifyBackend } from '../../config/api';
 import './Messages.css';
 
 function Messages() {
@@ -21,8 +21,13 @@ function Messages() {
       }
     } catch (error) {
       console.warn('Backend contact messages unreachable, checking local sync:', error);
+      if (usesNetlifyBackend) setNotification('Could not load the inbox. Try again.');
     }
 
+    if (usesNetlifyBackend) {
+      setMessages(serverMessages);
+      return;
+    }
     try {
       const localStored = JSON.parse(localStorage.getItem('portfolio_contact_messages') || '[]');
       const combined = [...serverMessages];
@@ -43,12 +48,15 @@ function Messages() {
       await api.put(`/contact/${id}/read`);
     } catch (error) {
       console.error('Error marking message as read on server:', error);
+      if (usesNetlifyBackend) return;
     }
 
     try {
-      const localStored = JSON.parse(localStorage.getItem('portfolio_contact_messages') || '[]');
-      const updated = localStored.map(m => m.id === id ? { ...m, is_read: true } : m);
-      localStorage.setItem('portfolio_contact_messages', JSON.stringify(updated));
+      if (!usesNetlifyBackend) {
+        const localStored = JSON.parse(localStorage.getItem('portfolio_contact_messages') || '[]');
+        const updated = localStored.map(m => m.id === id ? { ...m, is_read: true } : m);
+        localStorage.setItem('portfolio_contact_messages', JSON.stringify(updated));
+      }
     } catch (e) {}
 
     setMessages(prev => prev.map(m => m.id === id ? { ...m, is_read: true } : m));
@@ -63,12 +71,18 @@ function Messages() {
         await api.delete(`/contact/${id}`);
       } catch (error) {
         console.error('Error deleting message on server:', error);
+        if (usesNetlifyBackend) {
+          setNotification('Could not delete the message. Try again.');
+          return;
+        }
       }
 
       try {
-        const localStored = JSON.parse(localStorage.getItem('portfolio_contact_messages') || '[]');
-        const filtered = localStored.filter(m => m.id !== id);
-        localStorage.setItem('portfolio_contact_messages', JSON.stringify(filtered));
+        if (!usesNetlifyBackend) {
+          const localStored = JSON.parse(localStorage.getItem('portfolio_contact_messages') || '[]');
+          const filtered = localStored.filter(m => m.id !== id);
+          localStorage.setItem('portfolio_contact_messages', JSON.stringify(filtered));
+        }
       } catch (e) {}
 
       setNotification('Message deleted successfully');

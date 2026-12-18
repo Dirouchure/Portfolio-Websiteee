@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { FaGithub, FaExternalLinkAlt, FaFilter, FaSearch, FaTimes, FaCalendar, FaUsers, FaClock, FaEye, FaStar, FaCheckCircle, FaSpinner, FaLightbulb, FaCode } from 'react-icons/fa';
-import api, { BASE_URL } from '../config/api';
+import api, { BASE_URL, usesNetlifyBackend } from '../config/api';
 import PageMeta from '../components/PageMeta';
 import { defaultProjects } from '../data/defaultData';
 import './Projects.css';
@@ -8,9 +8,6 @@ import './Projects.css';
 function Projects() {
   const [projects, setProjects] = useState(() => {
     // Only show deployed projects initially
-    return defaultProjects.filter(p => p.live_url || p.project_url);
-  });
-  const [filteredProjects, setFilteredProjects] = useState(() => {
     return defaultProjects.filter(p => p.live_url || p.project_url);
   });
   const [categories, setCategories] = useState(() => {
@@ -26,48 +23,37 @@ function Projects() {
     fetchProjects();
   }, []);
 
-  useEffect(() => {
-    filterProjects();
-  }, [projects, selectedCategory, searchTerm]);
-
   const fetchProjects = async () => {
     try {
       const response = await api.get('/projects');
-      if (Array.isArray(response.data) && response.data.length > 0) {
+      if (Array.isArray(response.data) && (usesNetlifyBackend || response.data.length > 0)) {
         // Filter to only show deployed projects (with live_url or project_url)
         const deployedProjects = response.data.filter(p => p.live_url || p.project_url);
         setProjects(deployedProjects);
         const uniqueCategories = [...new Set(deployedProjects.map((p) => p.category).filter(Boolean))];
         setCategories(uniqueCategories);
-        setFilteredProjects(deployedProjects);
       }
     } catch (error) {
       console.log('Using default projects (backend offline or loading)');
       // Also filter default projects to only show deployed ones
       const deployedDefaults = defaultProjects.filter(p => p.live_url || p.project_url);
       setProjects(deployedDefaults);
-      setFilteredProjects(deployedDefaults);
     }
   };
 
-  const filterProjects = () => {
-    let filtered = projects;
-
-    if (selectedCategory !== 'all') {
-      filtered = filtered.filter(p => p.category === selectedCategory);
-    }
-
-    if (searchTerm) {
-      filtered = filtered.filter(p => 
-        p.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        p.description?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        p.technologies?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        p.tags?.toLowerCase().includes(searchTerm.toLowerCase())
-      );
-    }
-
-    setFilteredProjects(filtered);
-  };
+  let filteredProjects = projects;
+  if (selectedCategory !== 'all') {
+    filteredProjects = filteredProjects.filter(project => project.category === selectedCategory);
+  }
+  if (searchTerm) {
+    const query = searchTerm.toLowerCase();
+    filteredProjects = filteredProjects.filter(project =>
+      project.title.toLowerCase().includes(query) ||
+      project.description?.toLowerCase().includes(query) ||
+      project.technologies?.toLowerCase().includes(query) ||
+      project.tags?.toLowerCase().includes(query)
+    );
+  }
 
   const handleViewDetails = async (project) => {
     setSelectedProject(project);

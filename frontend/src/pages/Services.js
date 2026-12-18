@@ -5,14 +5,13 @@ import {
   FaCheck, FaArrowRight, FaQuestionCircle, FaChevronDown, FaChevronUp,
   FaClock, FaTag, FaLaptopCode
 } from 'react-icons/fa';
-import api from '../config/api';
+import api, { usesNetlifyBackend } from '../config/api';
 import PageMeta from '../components/PageMeta';
 import { defaultServices, defaultFAQs } from '../data/defaultData';
 import './Services.css';
 
 function Services() {
   const [services, setServices] = useState(() => defaultServices);
-  const [faqs, setFaqs] = useState(() => defaultFAQs);
   const [activeFaq, setActiveFaq] = useState(null);
   const [loading, setLoading] = useState(false);
 
@@ -23,7 +22,7 @@ function Services() {
   const fetchServices = async () => {
     try {
       const response = await api.get('/services');
-      if (Array.isArray(response.data) && response.data.length > 0) {
+      if (Array.isArray(response.data) && (usesNetlifyBackend || response.data.length > 0)) {
         setServices(response.data);
       }
     } catch (error) {
@@ -141,7 +140,7 @@ function Services() {
           </div>
 
           <div className="faq-accordion">
-            {faqs.map((faq, index) => (
+            {defaultFAQs.map((faq, index) => (
               <div 
                 key={index} 
                 className={`faq-item ${activeFaq === index ? 'open' : ''}`}

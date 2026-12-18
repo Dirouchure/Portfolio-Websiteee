@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import api from '../../config/api';
+import api, { usesNetlifyBackend } from '../../config/api';
 import { defaultProjects } from '../../data/defaultData';
 import './ManageProjects.css';
 
@@ -35,7 +35,7 @@ function ManageProjects() {
   const fetchProjects = async () => {
     try {
       const response = await api.get('/projects');
-      if (Array.isArray(response.data) && response.data.length > 0) {
+      if (Array.isArray(response.data) && (usesNetlifyBackend || response.data.length > 0)) {
         setProjects(response.data);
       } else {
         setProjects(defaultProjects);
@@ -81,7 +81,7 @@ function ManageProjects() {
         } catch (putErr) {
           if (putErr.response?.status === 404) {
             await api.post('/projects', data);
-          } else if (putErr.message === 'Network Error' || !putErr.response) {
+          } else if (!usesNetlifyBackend && (putErr.message === 'Network Error' || !putErr.response)) {
             console.warn('Backend offline, updated in interface state');
           } else {
             throw putErr;
@@ -95,7 +95,7 @@ function ManageProjects() {
           const res = await api.post('/projects', data);
           if (res.data?.id) newId = res.data.id;
         } catch (postErr) {
-          if (postErr.message === 'Network Error' || !postErr.response) {
+          if (!usesNetlifyBackend && (postErr.message === 'Network Error' || !postErr.response)) {
             console.warn('Backend offline, added to interface state');
           } else {
             throw postErr;
@@ -128,7 +128,7 @@ function ManageProjects() {
         errMsg = error.response.data;
       } else if (error.message) {
         if (error.message === 'Network Error') {
-          errMsg = 'Network Error: Backend API (http://localhost:5001) is unreachable. Please ensure the backend server is running.';
+          errMsg = usesNetlifyBackend ? 'The portfolio API is temporarily unavailable.' : 'Unable to reach the local backend. Check that it is running.';
         } else {
           errMsg = error.message;
         }

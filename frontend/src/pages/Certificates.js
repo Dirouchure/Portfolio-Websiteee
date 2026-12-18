@@ -1,13 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { FaAward, FaCalendar, FaFilter, FaSearch } from 'react-icons/fa';
-import api, { BASE_URL } from '../config/api';
+import api, { BASE_URL, usesNetlifyBackend } from '../config/api';
 import PageMeta from '../components/PageMeta';
 import { defaultCertificates } from '../data/defaultData';
 import './Certificates.css';
 
 function Certificates() {
   const [certificates, setCertificates] = useState(() => defaultCertificates);
-  const [filteredCertificates, setFilteredCertificates] = useState(() => defaultCertificates);
   const [organizations, setOrganizations] = useState(() => [
     ...new Set(defaultCertificates.map((c) => c.organization).filter(Boolean))
   ]);
@@ -19,16 +18,11 @@ function Certificates() {
     fetchCertificates();
   }, []);
 
-  useEffect(() => {
-    filterCertificates();
-  }, [certificates, selectedOrg, searchTerm]);
-
   const fetchCertificates = async () => {
     try {
       const response = await api.get('/certificates');
-      if (Array.isArray(response.data) && response.data.length > 0) {
+      if (Array.isArray(response.data) && (usesNetlifyBackend || response.data.length > 0)) {
         setCertificates(response.data);
-        setFilteredCertificates(response.data);
         const uniqueOrgs = [...new Set(response.data.map((c) => c.organization).filter(Boolean))];
         setOrganizations(uniqueOrgs);
       }
@@ -37,22 +31,17 @@ function Certificates() {
     }
   };
 
-  const filterCertificates = () => {
-    let filtered = certificates;
-
-    if (selectedOrg !== 'all') {
-      filtered = filtered.filter(c => c.organization === selectedOrg);
-    }
-
-    if (searchTerm) {
-      filtered = filtered.filter(c => 
-        c.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        c.organization?.toLowerCase().includes(searchTerm.toLowerCase())
-      );
-    }
-
-    setFilteredCertificates(filtered);
-  };
+  let filteredCertificates = certificates;
+  if (selectedOrg !== 'all') {
+    filteredCertificates = filteredCertificates.filter(cert => cert.organization === selectedOrg);
+  }
+  if (searchTerm) {
+    const query = searchTerm.toLowerCase();
+    filteredCertificates = filteredCertificates.filter(cert =>
+      cert.title.toLowerCase().includes(query) ||
+      cert.organization?.toLowerCase().includes(query)
+    );
+  }
 
   const formatDate = (dateString) => {
     if (!dateString) return '';

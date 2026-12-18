@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { BrowserRouter as Router, Navigate, Routes, Route, useLocation } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import { ScrollToTop, DarkModeToggle } from './components/ScrollToTop';
@@ -27,12 +27,20 @@ import ManageProfile from './pages/admin/ManageProfile';
 import ChangePassword from './pages/admin/ChangePassword';
 import Messages from './pages/admin/Messages';
 import ProtectedRoute from './components/ProtectedRoute';
+import { usesNetlifyBackend } from './config/api';
 import './App.css';
 import './styles/animations.css';
+
+function InviteRedirect() {
+  const { pathname, hash } = useLocation();
+  if (!usesNetlifyBackend || pathname === '/admin/login' || !new URLSearchParams(hash.slice(1)).has('invite_token')) return null;
+  return <Navigate to={{ pathname: '/admin/login', hash }} replace />;
+}
 
 function App() {
   return (
     <Router>
+      <InviteRedirect />
       <div className="App">
         <LoadingScreen />
         <CustomCursor />

@@ -4,12 +4,14 @@ import {
   FaProjectDiagram, FaEnvelope, FaGraduationCap,
   FaAward, FaCode, FaBriefcase, FaConciergeBell
 } from 'react-icons/fa';
-import api from '../../config/api';
+import { logout } from '@netlify/identity';
+import api, { usesNetlifyBackend } from '../../config/api';
 import './Dashboard.css';
 
 function Dashboard() {
   const navigate = useNavigate();
   const user = JSON.parse(localStorage.getItem('user') || '{"username":"admin"}');
+  const [logoutError, setLogoutError] = useState('');
   const [stats, setStats] = useState({
     projects: 2,
     services: 3,
@@ -29,7 +31,7 @@ function Dashboard() {
     let localTotal = 0;
     let localUnread = 0;
     try {
-      const localMsgs = JSON.parse(localStorage.getItem('portfolio_contact_messages') || '[]');
+      const localMsgs = usesNetlifyBackend ? [] : JSON.parse(localStorage.getItem('portfolio_contact_messages') || '[]');
       localTotal = localMsgs.length;
       localUnread = localMsgs.filter(m => !m.is_read).length;
     } catch (e) {}
@@ -55,7 +57,15 @@ function Dashboard() {
       });
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    if (usesNetlifyBackend) {
+      try {
+        await logout();
+      } catch {
+        setLogoutError('Could not sign out. Try again.');
+        return;
+      }
+    }
     localStorage.removeItem('token');
     localStorage.removeItem('user');
     navigate('/admin/login');
@@ -73,6 +83,7 @@ function Dashboard() {
 
   return (
     <div className="dashboard">
+      {logoutError && <p role="alert">{logoutError}</p>}
       <div className="dashboard-header">
         <div>
           <h1>Admin Dashboard</h1>

@@ -7,7 +7,7 @@ import {
   FaRocket, FaStar, FaTrophy, FaLayerGroup, FaCogs, FaCheckDouble,
   FaTerminal
 } from 'react-icons/fa';
-import api, { getUploadUrl } from '../config/api';
+import api, { getUploadUrl, usesNetlifyBackend } from '../config/api';
 import defaultProfilePic from '../assets/profile.jpg';
 import PageMeta from '../components/PageMeta';
 import Toast from '../components/Toast';
@@ -216,7 +216,7 @@ function Home() {
   const fetchProjects = async () => {
     try {
       const response = await api.get('/projects');
-      if (Array.isArray(response.data) && response.data.length > 0) {
+      if (Array.isArray(response.data) && (usesNetlifyBackend || response.data.length > 0)) {
         setProjects(response.data);
         localStorage.setItem('portfolio_projects', JSON.stringify(response.data));
       }
