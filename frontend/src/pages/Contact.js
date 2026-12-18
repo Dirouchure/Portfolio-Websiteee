@@ -4,7 +4,7 @@ import {
   FaLinkedin, FaGithub, FaTwitter, FaEnvelope, FaPhone, FaTelegram,
   FaPaperPlane
 } from 'react-icons/fa';
-import api from '../config/api';
+import api, { usesNetlifyBackend } from '../config/api';
 import PageMeta from '../components/PageMeta';
 import { defaultProfile } from '../data/defaultData';
 import './Contact.css';
@@ -84,6 +84,19 @@ function Contact() {
       subject: formData.subject.trim() || 'Project Inquiry',
       message: formData.message.trim()
     };
+
+    if (usesNetlifyBackend) {
+      try {
+        await api.post('/contact', payload);
+        setStatus('success');
+        setSuccessMsg('Thank you! Your message has been saved to the portfolio inbox.');
+        setFormData({ name: '', email: '', subject: '', message: '' });
+      } catch {
+        setStatus('error');
+        setErrorMsg('Your message could not be saved. Try again or contact Diro directly below.');
+      }
+      return;
+    }
 
     // Resilient local persistence so submitted messages are never lost in browser
     try {

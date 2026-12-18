@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { FaReact, FaHtml5, FaCss3Alt, FaJs, FaNode, FaDatabase, FaGitAlt, FaNpm, FaBootstrap, FaPython, FaPhp, FaDocker, FaAws } from 'react-icons/fa';
 import { SiMysql, SiMongodb, SiExpress, SiTypescript, SiRedux, SiTailwindcss, SiPostgresql, SiFirebase, SiGithub, SiVisualstudiocode } from 'react-icons/si';
-import api from '../config/api';
+import api, { usesNetlifyBackend } from '../config/api';
 import PageMeta from '../components/PageMeta';
 import { defaultSkills } from '../data/defaultData';
 import './Skills.css';
@@ -102,7 +102,7 @@ function Skills() {
   const fetchSkills = async () => {
     try {
       const response = await api.get('/skills');
-      if (Array.isArray(response.data) && response.data.length > 0) {
+      if (Array.isArray(response.data) && (usesNetlifyBackend || response.data.length > 0)) {
         setSkills(response.data);
         const uniqueCategories = [...new Set(response.data.map((skill) => skill.category))];
         setCategories(uniqueCategories);

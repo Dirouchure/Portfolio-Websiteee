@@ -1,50 +1,35 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { FaBriefcase, FaCalendar, FaMapMarkerAlt, FaFileDownload, FaLaptopCode, FaRocket } from 'react-icons/fa';
-import api from '../config/api';
+import api, { usesNetlifyBackend } from '../config/api';
 import PageMeta from '../components/PageMeta';
-import { defaultExperience, defaultProfile } from '../data/defaultData';
+import { defaultExperience } from '../data/defaultData';
 import './Experience.css';
 
 function Experience() {
   const [experience, setExperience] = useState(() => defaultExperience);
-  const [profile, setProfile] = useState(() => defaultProfile);
   const [totalYears, setTotalYears] = useState(2.5);
 
   useEffect(() => {
+    const fetchExperience = async () => {
+      try {
+        const response = await api.get('/experience');
+        if (Array.isArray(response.data) && (usesNetlifyBackend || response.data.length > 0)) {
+          setExperience(response.data);
+          const total = response.data.reduce((years, entry) => {
+            const start = new Date(entry.start_date);
+            const end = entry.is_current ? new Date() : new Date(entry.end_date);
+            return years + (end - start) / (1000 * 60 * 60 * 24 * 365);
+          }, 0);
+          setTotalYears(Math.max(2.5, Math.round(total * 10) / 10));
+        }
+      } catch (error) {
+        console.log('Using default experience');
+      }
+    };
+
     fetchExperience();
   }, []);
-
-  const fetchExperience = async () => {
-    try {
-      const [expRes, profileRes] = await Promise.allSettled([
-        api.get('/experience'),
-        api.get('/profile')
-      ]);
-
-      if (expRes.status === 'fulfilled' && Array.isArray(expRes.value.data) && expRes.value.data.length > 0) {
-        setExperience(expRes.value.data);
-        calculateTotalYears(expRes.value.data);
-      }
-
-      if (profileRes.status === 'fulfilled' && profileRes.value.data) {
-        setProfile((prev) => ({ ...defaultProfile, ...prev, ...profileRes.value.data }));
-      }
-    } catch (error) {
-      console.log('Using default experience');
-    }
-  };
-
-  const calculateTotalYears = (expData) => {
-    let total = 0;
-    expData.forEach(exp => {
-      const start = new Date(exp.start_date);
-      const end = exp.is_current ? new Date() : new Date(exp.end_date);
-      const years = (end - start) / (1000 * 60 * 60 * 24 * 365);
-      total += years;
-    });
-    setTotalYears(Math.max(2.5, Math.round(total * 10) / 10));
-  };
 
   const formatDate = (dateString) => {
     if (!dateString) return '';

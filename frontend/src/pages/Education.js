@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { FaGraduationCap, FaCalendarAlt, FaUniversity, FaBookOpen, FaAward } from 'react-icons/fa';
-import api from '../config/api';
+import api, { usesNetlifyBackend } from '../config/api';
 import PageMeta from '../components/PageMeta';
 import { defaultEducation } from '../data/defaultData';
 import './Education.css';
@@ -26,7 +26,7 @@ function Education() {
   const fetchEducation = async () => {
     try {
       const response = await api.get('/education');
-      if (Array.isArray(response.data) && response.data.length > 0) {
+      if (Array.isArray(response.data) && (usesNetlifyBackend || response.data.length > 0)) {
         setEducation(response.data);
       }
     } catch (error) {

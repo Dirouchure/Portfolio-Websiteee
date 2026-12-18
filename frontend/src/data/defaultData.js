@@ -1,6 +1,4 @@
 // Default portfolio data used as offline fallback and initial seed
-import defaultProfilePic from '../assets/profile.jpg';
-
 export const defaultProfile = {
   full_name: 'Diro Uchure',
   title: 'Software Engineering Student & Full Stack Developer',
@@ -14,7 +12,7 @@ export const defaultProfile = {
   linkedin_url: 'https://linkedin.com/in/dirouchure',
   twitter_url: 'https://twitter.com/dirouchure',
   telegram_url: 'https://t.me/forall4037',
-  profile_image: defaultProfilePic,
+  profile_image: '/images/profile.jpg',
   resume_file: '',
 };
 

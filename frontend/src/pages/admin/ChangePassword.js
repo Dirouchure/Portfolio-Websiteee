@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import api from '../../config/api';
+import { getUser, login, updateUser } from '@netlify/identity';
+import api, { usesNetlifyBackend } from '../../config/api';
 import './ChangePassword.css';
 
 function ChangePassword() {
@@ -38,15 +39,28 @@ function ChangePassword() {
 
     setSaving(true);
     try {
-      const res = await api.post('/auth/change-password', {
-        currentPassword: form.currentPassword,
-        newPassword: form.newPassword,
-      });
-      showMessage(res.data?.message || 'Password changed successfully!', 'success');
+      if (usesNetlifyBackend) {
+        const user = await getUser();
+        if (!user) {
+          showMessage('Please sign in again before changing your password.', 'error');
+          return;
+        }
+        await login(user.email, form.currentPassword);
+        await updateUser({ password: form.newPassword });
+        showMessage('Password changed successfully!', 'success');
+      } else {
+        const res = await api.post('/auth/change-password', {
+          currentPassword: form.currentPassword,
+          newPassword: form.newPassword,
+        });
+        showMessage(res.data?.message || 'Password changed successfully!', 'success');
+      }
       setForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
     } catch (error) {
       if (error.response?.data?.message) {
         showMessage(error.response.data.message, 'error');
+      } else if (usesNetlifyBackend) {
+        showMessage('Your password was not changed. Check your current password and try again.', 'error');
       } else {
         showMessage('Unable to reach the backend. Your password was not changed.', 'error');
       }
@@ -70,7 +84,7 @@ function ChangePassword() {
 
       <form onSubmit={handleSubmit} className="admin-form change-password-form">
         <p className="form-hint">
-          Use a strong password with at least 8 characters. Change the default password immediately after first login.
+          Use a strong password with at least 8 characters.
         </p>
 
         <div className="form-group">

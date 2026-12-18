@@ -3,11 +3,12 @@ import { isTokenValid, clearAuth } from "../utils/auth";
 import defaultProfilePic from "../assets/profile.jpg";
 
 const DEFAULT_PORT = process.env.REACT_APP_API_PORT || "5001";
+export const usesNetlifyBackend = process.env.REACT_APP_NETLIFY_BACKEND === 'true' && !process.env.REACT_APP_API_URL;
 
 export const isStaticDeployment = () => {
   if (typeof window === "undefined") return false;
   // If an explicit API URL is set, we are not purely static
-  if (process.env.REACT_APP_API_URL) return false;
+  if (process.env.REACT_APP_API_URL || usesNetlifyBackend) return false;
   
   const hostname = window.location.hostname || "";
   if (!hostname || hostname === "localhost" || hostname === "127.0.0.1") {
@@ -28,6 +29,8 @@ const getApiUrl = () => {
   if (process.env.REACT_APP_API_URL) {
     return process.env.REACT_APP_API_URL.replace(/\/$/, "");
   }
+
+  if (usesNetlifyBackend) return '/api';
 
   // If deployed to a static host (Netlify, Vercel, etc.) without a backend configured,
   // do NOT attempt connecting to port 5001 (avoids Mixed Content and Connection Refused errors)
@@ -79,7 +82,7 @@ api.interceptors.request.use(
       return Promise.reject(new Error("Static deployment mode: backend API not configured."));
     }
 
-    const token = localStorage.getItem("token");
+    const token = usesNetlifyBackend ? null : localStorage.getItem("token");
     if (token) {
       if (!isTokenValid(token)) {
         clearAuth();

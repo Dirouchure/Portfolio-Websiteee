@@ -8,7 +8,6 @@ import {
 import api, { getUploadUrl } from '../config/api';
 import defaultProfilePic from '../assets/profile.jpg';
 import PageMeta from '../components/PageMeta';
-import { ProfileSkeleton } from '../components/LoadingSkeleton';
 import AchievementBadges from '../components/AchievementBadges';
 import { defaultProfile } from '../data/defaultData';
 import './About.css';
@@ -30,7 +29,6 @@ function About() {
       return defaultProfile;
     }
   });
-  const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [imageError, setImageError] = useState(false);
 
@@ -63,14 +61,6 @@ function About() {
       console.log('Using default profile in About');
     }
   };
-
-  if (loading) {
-    return (
-      <div className="about">
-        <ProfileSkeleton />
-      </div>
-    );
-  }
 
   const name = profile.full_name || 'Diro Uchure';
   const title = profile.title || 'Full Stack Web Developer';
