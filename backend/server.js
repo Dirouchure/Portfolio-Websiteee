@@ -1,6 +1,7 @@
 const express = require("express");
 const cors = require("cors");
 const helmet = require("helmet");
+const fs = require("fs");
 const path = require("path");
 require("dotenv").config();
 
@@ -58,6 +59,11 @@ app.get("/api/health", (req, res) => {
 });
 
 app.get("/", (req, res) => {
+  const frontendBuildPath = path.join(__dirname, "..", "frontend", "build");
+  if (fs.existsSync(frontendBuildPath)) {
+    return res.sendFile(path.join(frontendBuildPath, "index.html"));
+  }
+
   res.json({
     message: "Portfolio Backend API",
     status: "Running",
@@ -68,6 +74,17 @@ app.get("/", (req, res) => {
     },
   });
 });
+
+const frontendBuildPath = path.join(__dirname, "..", "frontend", "build");
+if (fs.existsSync(frontendBuildPath)) {
+  app.use(express.static(frontendBuildPath));
+  app.get("*", (req, res, next) => {
+    if (req.path.startsWith("/api") || req.path.startsWith("/uploads")) {
+      return next();
+    }
+    res.sendFile(path.join(frontendBuildPath, "index.html"));
+  });
+}
 
 // Global JSON error handler (handles Multer errors, file validation, etc.)
 app.use((err, req, res, next) => {

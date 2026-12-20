@@ -29,10 +29,10 @@ const getApiUrl = () => {
     return process.env.REACT_APP_API_URL.replace(/\/$/, "");
   }
 
-  // If deployed to a static host (Netlify, Vercel, etc.) without a backend configured,
-  // do NOT attempt connecting to port 5001 (avoids Mixed Content and Connection Refused errors)
+  // Static hosts without a configured backend should use their own origin and fail over
+  // to the app's offline fallbacks. A same-origin Render web service can serve /api.
   if (isStaticDeployment()) {
-    return "";
+    return "/api";
   }
 
   // Auto-detect based on hostname (localhost or local network IP)
@@ -74,11 +74,6 @@ const api = axios.create({
 
 api.interceptors.request.use(
   (config) => {
-    // If on a static host without a backend API, reject immediately so components instantly use offline fallback data
-    if (isStaticDeployment() && !process.env.REACT_APP_API_URL) {
-      return Promise.reject(new Error("Static deployment mode: backend API not configured."));
-    }
-
     const token = localStorage.getItem("token");
     if (token) {
       if (!isTokenValid(token)) {
